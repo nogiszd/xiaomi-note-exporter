@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { Download } from "@lucide/vue";
 import * as yup from "yup";
 import AppForm from "@/components/forms/app-form.vue";
 import AppFormInputField from "@/components/forms/app-form-input-field.vue";
@@ -126,5 +127,7 @@ function handleSubmit(values: Record<string, unknown>) {
         description="Saves images and links them in the notes."
       />
     </template>
+
+    <template #submit-icon><Download /></template>
   </AppForm>
 </template>

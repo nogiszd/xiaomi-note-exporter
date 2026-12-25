@@ -55,6 +55,7 @@ const onSubmit = handleSubmit(async (formValues) => {
           size="lg"
           :disabled="submitDisabled || isSubmitting"
         >
+          <slot name="submit-icon" />
           {{ isSubmitting ? submittingLabel : submitLabel }}
         </Button>
       </slot>

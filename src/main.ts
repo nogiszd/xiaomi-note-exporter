@@ -12,6 +12,16 @@ function sleep(milliseconds: number): Promise<void> {
   });
 }
 
+// hide the browser context menu ("Reload" etc.), except where text can be edited
+const EDITABLE_SELECTOR =
+  "input:not([type=checkbox], [type=radio]), textarea, .cm-content";
+
+window.addEventListener("contextmenu", (event) => {
+  const target = event.target;
+  if (target instanceof Element && target.closest(EDITABLE_SELECTOR)) return;
+  event.preventDefault();
+});
+
 async function bootstrap() {
   const app = createApp(App);
   const pinia = createPinia();

@@ -1,6 +1,6 @@
 [package]
 name = "xiaomi-note-exporter"
-version = "3.0.0"
+version = "3.0.1"
 description = "Tool for exporting notes from Mi Cloud"
 authors = ["you"]
 edition = "2021"

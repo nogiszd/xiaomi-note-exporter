@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { convertFileSrc } from "@tauri-apps/api/core";
 import { MdEditor } from "md-editor-v3";
-import { ChevronLeft } from "@lucide/vue";
+import { ChevronLeft, FileJson2, Save } from "@lucide/vue";
 
 import type { FileEntry } from "@/types";
 import { Button } from "@/components/ui/button";
@@ -213,10 +213,12 @@ onMounted(() => {
 
     <div class="flex h-full min-h-0 flex-col gap-4">
       <div class="flex flex-wrap items-center gap-2">
-        <Button type="button" :disabled="!activeFile" @click="saveFile"
-          >Save</Button
-        >
+        <Button type="button" :disabled="!activeFile" @click="saveFile">
+          <Save />
+          Save
+        </Button>
         <Button type="button" variant="outline" @click="goToConverter">
+          <FileJson2 />
           Convert to JSON
         </Button>
         <span

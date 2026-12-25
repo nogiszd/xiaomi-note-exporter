@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { FileJson2 } from "@lucide/vue";
 import * as yup from "yup";
 import AppForm from "@/components/forms/app-form.vue";
 import AppFormPathField from "@/components/forms/app-form-path-field.vue";
@@ -65,9 +66,7 @@ function handleSubmit(values: Record<string, unknown>) {
     @submit="handleSubmit"
   >
     <template #default>
-      <AppFormRow
-        label="Source"
-      >
+      <AppFormRow label="Source">
         <Tabs v-model="sourceMode">
           <TabsList aria-label="Source">
             <TabsTrigger value="file" class="px-4">File</TabsTrigger>
@@ -93,5 +92,7 @@ function handleSubmit(values: Record<string, unknown>) {
         :filters="[{ name: 'JSON', extensions: ['json'] }]"
       />
     </template>
+
+    <template #submit-icon><FileJson2 /></template>
   </AppForm>
 </template>

@@ -5,6 +5,7 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <title>Xiaomi Note Exporter</title>
     <script>
+      window.addEventListener("contextmenu", (event) => event.preventDefault());
       const theme = localStorage.getItem("xne.theme") || "system";
       const dark =
         theme === "dark" ||

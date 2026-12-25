@@ -3,15 +3,16 @@ import { getVersion } from "@tauri-apps/api/app";
 
 import logo from "@/assets/logo.png";
 import PenIcon from "@/components/pen-icon.vue";
+import { Button } from "@/components/ui/button";
 import {
-  AlertDialog,
-  AlertDialogCancel,
-  AlertDialogContent,
-  AlertDialogDescription,
-  AlertDialogFooter,
-  AlertDialogHeader,
-  AlertDialogTitle,
-} from "@/components/ui/alert-dialog";
+  Dialog,
+  DialogClose,
+  DialogContent,
+  DialogDescription,
+  DialogFooter,
+  DialogHeader,
+  DialogTitle,
+} from "@/components/ui/dialog";
 import { Separator } from "@/components/ui/separator";
 
 defineProps<{
@@ -55,12 +56,22 @@ const fonts = [
 function onOpenChange(value: boolean) {
   emit("update:open", value);
 }
+
+// focus the popup itself instead of the logo button
+function onOpenAutoFocus(event: Event) {
+  event.preventDefault();
+  (event.target as HTMLElement).focus();
+}
 </script>
 
 <template>
-  <AlertDialog :open="open" @update:open="onOpenChange">
-    <AlertDialogContent class="gap-6 overflow-hidden pt-0 sm:max-w-lg">
-      <AlertDialogHeader
+  <Dialog :open="open" @update:open="onOpenChange">
+    <DialogContent
+      :show-close-button="false"
+      class="gap-6 overflow-hidden pt-0 outline-none sm:max-w-lg"
+      @open-auto-focus="onOpenAutoFocus"
+    >
+      <DialogHeader
         class="relative -mx-6 flex-row items-center gap-4 overflow-hidden bg-paper p-6 pb-14 text-left text-paper-ink"
       >
         <div
@@ -91,16 +102,19 @@ function onOpenChange(value: boolean) {
           />
         </button>
         <div class="relative">
-          <AlertDialogTitle class="font-display text-2xl tracking-tight">{{
-            appName
-          }}</AlertDialogTitle>
-          <AlertDialogDescription class="text-paper-ink"
-            >Version {{ appVersion }}</AlertDialogDescription
+          <DialogTitle
+            class="font-display text-2xl leading-tight tracking-tight"
+            >{{ appName }}</DialogTitle
+          >
+          <DialogDescription class="text-paper-ink"
+            >Version {{ appVersion }}</DialogDescription
           >
         </div>
-      </AlertDialogHeader>
+      </DialogHeader>
 
-      <p class="text-sm">License: {{ appLicense }}</p>
+      <p class="text-sm">
+        License: <span class="text-muted-foreground">{{ appLicense }}</span>
+      </p>
 
       <div class="grid gap-2 text-sm">
         <h3 class="font-medium">Libraries</h3>
@@ -132,11 +146,13 @@ function onOpenChange(value: boolean) {
         </ul>
       </div>
 
-      <AlertDialogFooter>
-        <AlertDialogCancel>Close</AlertDialogCancel>
-      </AlertDialogFooter>
-    </AlertDialogContent>
-  </AlertDialog>
+      <DialogFooter>
+        <DialogClose as-child>
+          <Button variant="outline">Close</Button>
+        </DialogClose>
+      </DialogFooter>
+    </DialogContent>
+  </Dialog>
 </template>
 
 <style scoped>

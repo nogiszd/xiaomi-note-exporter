@@ -72,9 +72,8 @@ const written = computed(() => Math.min(100, Math.max(0, props.progress)));
       <slot />
     </div>
 
-    <!-- right padding leaves room for the pen at 100% -->
     <div
-      class="mt-13 flex items-end gap-4 pr-16"
+      class="mt-13 flex items-end gap-4"
       role="progressbar"
       aria-label="Export progress"
       aria-valuemin="0"
@@ -112,8 +111,9 @@ const written = computed(() => Math.min(100, Math.max(0, props.progress)));
   transform-origin: 0 100%;
 }
 
+/* moves back over the text, so the card does not cut the pen off */
 .pen-lifted {
-  transform: translate(8px, -12px) rotate(10deg);
+  transform: translate(-68px, -18px) rotate(10deg);
 }
 
 @media (prefers-reduced-motion: no-preference) {

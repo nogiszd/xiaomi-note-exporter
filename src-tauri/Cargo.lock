@@ -5264,7 +5264,7 @@ dependencies = [
 
 [[package]]
 name = "xiaomi-note-exporter"
-version = "3.0.0"
+version = "3.0.1"
 dependencies = [
  "base64 0.23.1",
  "chrono",

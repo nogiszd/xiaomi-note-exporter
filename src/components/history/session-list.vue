@@ -117,7 +117,7 @@ async function removeSession(sessionId: string) {
     </Button>
   </div>
 
-  <TooltipProvider v-else :disable-hoverable-content="true">
+  <TooltipProvider v-else disable-hoverable-content ignore-non-keyboard-focus>
     <div class="grid gap-8">
       <section v-for="day in days" :key="day.label">
         <h2

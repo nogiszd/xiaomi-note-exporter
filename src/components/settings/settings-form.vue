@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { FolderOpen, Save } from "@lucide/vue";
 import * as yup from "yup";
 import AppForm from "@/components/forms/app-form.vue";
 import AppFormRow from "@/components/forms/app-form-row.vue";
@@ -75,15 +76,17 @@ onMounted(() => {
     </template>
 
     <template #footer>
-      <Button type="submit" size="lg" :disabled="settingsStore.loading"
-        >Save settings</Button
-      >
+      <Button type="submit" size="lg" :disabled="settingsStore.loading">
+        <Save />
+        Save settings
+      </Button>
       <Button
         type="button"
         size="lg"
         variant="outline"
         @click="openDefaultDirectory"
       >
+        <FolderOpen />
         Open export folder
       </Button>
       <p

@@ -21,7 +21,7 @@ onMounted(() => {
         @click="sessionsStore.refresh()"
       >
         <RefreshCw />
-        {{ sessionsStore.loading ? "Refreshing..." : "Refresh" }}
+        Refresh
       </Button>
     </Teleport>
 
