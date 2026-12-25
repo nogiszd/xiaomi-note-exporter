@@ -1,15 +1,7 @@
 <script setup lang="ts">
 import ConverterForm from "@/components/converter/converter-form.vue";
-import { Badge } from "@/components/ui/badge";
+import { CircleCheck, FolderOpen } from "@lucide/vue";
 import { Button } from "@/components/ui/button";
-import {
-  Card,
-  CardContent,
-  CardFooter,
-  CardHeader,
-  CardTitle,
-} from "@/components/ui/card";
-import CardAction from "@/components/ui/card/CardAction.vue";
 
 const busy = ref(false);
 const resultPath = ref("");
@@ -50,39 +42,43 @@ async function openResult() {
 </script>
 
 <template>
-  <section class="grid gap-6">
+  <section class="mx-auto grid w-full max-w-6xl gap-3">
+    <p class="text-muted-foreground">
+      Converts exported Markdown notes to a JSON file.
+    </p>
+
     <ConverterForm
       :initial-source-path="initialSourcePath"
+      :busy="busy"
       @convert="handleConvert"
     />
 
-    <Card v-if="busy">
-      <CardContent class="pt-6 text-sm text-muted-foreground"
-        >Converting...</CardContent
-      >
-    </Card>
+    <p
+      v-if="errorMessage"
+      role="alert"
+      class="rounded-xl bg-destructive/10 p-4 text-sm text-destructive"
+    >
+      {{ errorMessage }}
+    </p>
 
-    <Card v-if="errorMessage" class="border-destructive/50">
-      <CardContent class="pt-6 text-sm text-destructive">{{
-        errorMessage
-      }}</CardContent>
-    </Card>
-
-    <Card v-if="resultPath">
-      <CardHeader class="flex-row items-center justify-between">
-        <CardTitle class="text-base">JSON created</CardTitle>
-        <CardAction>
-          <Badge variant="secondary">Success</Badge>
-        </CardAction>
-      </CardHeader>
-      <CardContent class="text-sm text-muted-foreground">{{
-        resultPath
-      }}</CardContent>
-      <CardFooter>
-        <Button type="button" variant="outline" @click="openResult"
-          >Open File</Button
-        >
-      </CardFooter>
-    </Card>
+    <div
+      v-if="resultPath"
+      role="status"
+      class="flex flex-wrap items-center justify-between gap-4 rounded-xl bg-muted p-4"
+    >
+      <div class="flex min-w-0 items-start gap-3">
+        <CircleCheck class="mt-0.5 size-5 shrink-0 text-success" />
+        <div class="min-w-0">
+          <p class="font-medium">JSON file created</p>
+          <p class="text-sm break-all text-muted-foreground select-text">
+            {{ resultPath }}
+          </p>
+        </div>
+      </div>
+      <Button type="button" variant="outline" @click="openResult">
+        <FolderOpen />
+        Open file
+      </Button>
+    </div>
   </section>
 </template>

@@ -76,6 +76,20 @@ pub struct ScrapedNoteInput {
     pub unsupported: bool,
     #[serde(default)]
     pub images: Vec<ScrapedImageInput>,
+    #[serde(default)]
+    pub list_key: Option<String>,
+    #[serde(default)]
+    pub list_scroll_top: f64,
+}
+
+/// Tells the scraper where to continue after the Mi Cloud page was reloaded.
+#[derive(Debug, Clone, Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct ScrapeResumePoint {
+    pub notes_count: u32,
+    pub total_notes: u32,
+    pub exported_keys: Vec<String>,
+    pub scroll_top: f64,
 }
 
 #[derive(Debug, Clone, Serialize)]

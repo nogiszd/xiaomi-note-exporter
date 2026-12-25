@@ -14,7 +14,6 @@ declare global {
   const cancelExport: typeof import('./lib/api').cancelExport
   const checkLatestReleaseVersion: typeof import('./lib/api').checkLatestReleaseVersion
   const closeSplashscreen: typeof import('./lib/api').closeSplashscreen
-  const cn: typeof import('./lib/utils').cn
   const compareVersions: typeof import('./lib/update').compareVersions
   const computed: typeof import('vue').computed
   const convertToJson: typeof import('./lib/api').convertToJson
@@ -27,7 +26,7 @@ declare global {
   const deleteSession: typeof import('./lib/api').deleteSession
   const dirname: typeof import('./lib/image').dirname
   const effectScope: typeof import('vue').effectScope
-  const firstLetterToUpperCase: typeof import('./lib/utils').firstLetterToUpperCase
+  const firstLetterToUpperCase: typeof import('./lib/string').firstLetterToUpperCase
   const getActivePinia: typeof import('pinia').getActivePinia
   const getAppSettings: typeof import('./lib/api').getAppSettings
   const getCurrentInstance: typeof import('vue').getCurrentInstance
@@ -37,6 +36,7 @@ declare global {
   const getSessions: typeof import('./lib/api').getSessions
   const h: typeof import('vue').h
   const inject: typeof import('vue').inject
+  const installUpdate: typeof import('./lib/api').installUpdate
   const isProxy: typeof import('vue').isProxy
   const isReactive: typeof import('vue').isReactive
   const isReadonly: typeof import('vue').isReadonly
@@ -131,7 +131,6 @@ declare module 'vue' {
     readonly cancelExport: UnwrapRef<typeof import('./lib/api')['cancelExport']>
     readonly checkLatestReleaseVersion: UnwrapRef<typeof import('./lib/api')['checkLatestReleaseVersion']>
     readonly closeSplashscreen: UnwrapRef<typeof import('./lib/api')['closeSplashscreen']>
-    readonly cn: UnwrapRef<typeof import('./lib/utils')['cn']>
     readonly compareVersions: UnwrapRef<typeof import('./lib/update')['compareVersions']>
     readonly computed: UnwrapRef<typeof import('vue')['computed']>
     readonly convertToJson: UnwrapRef<typeof import('./lib/api')['convertToJson']>
@@ -144,7 +143,7 @@ declare module 'vue' {
     readonly deleteSession: UnwrapRef<typeof import('./lib/api')['deleteSession']>
     readonly dirname: UnwrapRef<typeof import('./lib/image')['dirname']>
     readonly effectScope: UnwrapRef<typeof import('vue')['effectScope']>
-    readonly firstLetterToUpperCase: UnwrapRef<typeof import('./lib/utils')['firstLetterToUpperCase']>
+    readonly firstLetterToUpperCase: UnwrapRef<typeof import('./lib/string')['firstLetterToUpperCase']>
     readonly getActivePinia: UnwrapRef<typeof import('pinia')['getActivePinia']>
     readonly getAppSettings: UnwrapRef<typeof import('./lib/api')['getAppSettings']>
     readonly getCurrentInstance: UnwrapRef<typeof import('vue')['getCurrentInstance']>
@@ -154,6 +153,7 @@ declare module 'vue' {
     readonly getSessions: UnwrapRef<typeof import('./lib/api')['getSessions']>
     readonly h: UnwrapRef<typeof import('vue')['h']>
     readonly inject: UnwrapRef<typeof import('vue')['inject']>
+    readonly installUpdate: UnwrapRef<typeof import('./lib/api')['installUpdate']>
     readonly isProxy: UnwrapRef<typeof import('vue')['isProxy']>
     readonly isReactive: UnwrapRef<typeof import('vue')['isReactive']>
     readonly isReadonly: UnwrapRef<typeof import('vue')['isReadonly']>

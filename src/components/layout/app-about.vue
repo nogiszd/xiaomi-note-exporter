@@ -2,7 +2,7 @@
 import { getVersion } from "@tauri-apps/api/app";
 
 import logo from "@/assets/logo.png";
-import { Badge } from "@/components/ui/badge";
+import PenIcon from "@/components/pen-icon.vue";
 import {
   AlertDialog,
   AlertDialogCancel,
@@ -12,6 +12,7 @@ import {
   AlertDialogHeader,
   AlertDialogTitle,
 } from "@/components/ui/alert-dialog";
+import { Separator } from "@/components/ui/separator";
 
 defineProps<{
   open: boolean;
@@ -20,6 +21,9 @@ defineProps<{
 const emit = defineEmits<{
   (event: "update:open", value: boolean): void;
 }>();
+
+// changing the key restarts the header animation
+const playCount = ref(0);
 
 const appName = "Xiaomi Note Exporter";
 const appVersion = ref("");
@@ -43,6 +47,11 @@ const libraries = [
   { name: "chrono", license: "MIT" },
 ] as const;
 
+const fonts = [
+  { name: "Onest", license: "OFL 1.1" },
+  { name: "Bricolage Grotesque", license: "OFL 1.1" },
+] as const;
+
 function onOpenChange(value: boolean) {
   emit("update:open", value);
 }
@@ -50,41 +59,77 @@ function onOpenChange(value: boolean) {
 
 <template>
   <AlertDialog :open="open" @update:open="onOpenChange">
-    <AlertDialogContent class="sm:max-w-xl">
-      <AlertDialogHeader class="items-center text-center">
-        <img
-          :src="logo"
-          alt="Xiaomi Note Exporter logo"
-          class="size-16 rounded-2xl"
-        />
-        <AlertDialogTitle>{{ appName }}</AlertDialogTitle>
-        <AlertDialogDescription
-          >Version {{ appVersion }}</AlertDialogDescription
+    <AlertDialogContent class="gap-6 overflow-hidden pt-0 sm:max-w-lg">
+      <AlertDialogHeader
+        class="relative -mx-6 flex-row items-center gap-4 overflow-hidden bg-paper p-6 pb-14 text-left text-paper-ink"
+      >
+        <div
+          :key="playCount"
+          class="pointer-events-none absolute inset-0"
+          aria-hidden="true"
         >
+          <div
+            class="absolute inset-x-0 bottom-3 h-6 border-b-3 border-paper-rule"
+          >
+            <div class="about-ink handwriting h-full w-full bg-paper-ink" />
+            <PenIcon class="about-pen absolute bottom-0.5 left-full size-14" />
+          </div>
+          <div class="about-sheen absolute inset-y-0 left-0 w-1/3" />
+        </div>
+        <button
+          type="button"
+          aria-label="Replay animation"
+          class="about-logo-button relative shrink-0 cursor-pointer rounded-2xl outline-none focus-visible:ring-3 focus-visible:ring-paper-ink"
+          @click="playCount += 1"
+        >
+          <img
+            :key="playCount"
+            :src="logo"
+            alt=""
+            draggable="false"
+            class="about-logo size-16 rounded-2xl border-2 border-[#fffaf0]"
+          />
+        </button>
+        <div class="relative">
+          <AlertDialogTitle class="font-display text-2xl tracking-tight">{{
+            appName
+          }}</AlertDialogTitle>
+          <AlertDialogDescription class="text-paper-ink"
+            >Version {{ appVersion }}</AlertDialogDescription
+          >
+        </div>
       </AlertDialogHeader>
 
-      <div class="grid gap-4 text-sm">
-        <div class="grid gap-1">
-          <p class="text-xs uppercase tracking-wide text-muted-foreground">
-            License
-          </p>
-          <p class="font-medium">{{ appLicense }}</p>
-        </div>
+      <p class="text-sm">License: {{ appLicense }}</p>
 
-        <div class="grid gap-2">
-          <p class="text-xs uppercase tracking-wide text-muted-foreground">
-            Used libraries
-          </p>
-          <div class="flex flex-wrap gap-2 bg-accent p-2 rounded-lg">
-            <Badge
-              v-for="library in libraries"
-              :key="library.name"
-              variant="outline"
-            >
-              {{ library.name }} - {{ library.license }}
-            </Badge>
-          </div>
-        </div>
+      <div class="grid gap-2 text-sm">
+        <h3 class="font-medium">Libraries</h3>
+        <ul class="grid grid-cols-2 gap-x-8 gap-y-1.5 text-muted-foreground">
+          <li
+            v-for="library in libraries"
+            :key="library.name"
+            class="flex justify-between gap-3"
+          >
+            <span class="text-foreground">{{ library.name }}</span>
+            <span>{{ library.license }}</span>
+          </li>
+        </ul>
+      </div>
+
+      <Separator />
+
+      <div class="grid gap-2 text-sm">
+        <h3 class="font-medium">Fonts</h3>
+        <ul class="grid grid-cols-2 gap-x-8 gap-y-1.5 text-muted-foreground">
+          <li
+            v-for="font in fonts"
+            :key="font.name"
+            class="flex justify-between gap-3"
+          >
+            <span class="text-foreground">{{ font.name }}</span>
+            <span>{{ font.license }}</span>
+          </li>
+        </ul>
       </div>
 
       <AlertDialogFooter>
@@ -93,3 +138,74 @@ function onOpenChange(value: boolean) {
     </AlertDialogContent>
   </AlertDialog>
 </template>
+
+<style scoped>
+.about-sheen {
+  background: linear-gradient(
+    90deg,
+    transparent,
+    rgb(255 250 240 / 0.22),
+    transparent
+  );
+  transform: translateX(-150%) skewX(-20deg);
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .about-ink {
+    animation: about-ink 1.8s 0.2s ease-in-out backwards;
+  }
+
+  .about-pen {
+    animation:
+      about-pen 1.8s 0.2s ease-in-out backwards,
+      about-scribble 0.15s ease-in-out 14 alternate;
+  }
+
+  .about-logo,
+  .about-logo-button:hover {
+    animation: about-logo 0.6s ease-out;
+  }
+
+  .about-sheen {
+    animation: about-sheen 5s 1.9s ease-in-out infinite;
+  }
+}
+
+@keyframes about-ink {
+  from {
+    clip-path: inset(0 100% 0 0);
+  }
+  to {
+    clip-path: inset(0);
+  }
+}
+
+@keyframes about-pen {
+  from {
+    left: 0;
+  }
+}
+
+@keyframes about-scribble {
+  to {
+    transform: translateY(-6px) rotate(-3deg);
+  }
+}
+
+@keyframes about-logo {
+  30% {
+    transform: rotate(-8deg) scale(1.06);
+  }
+  65% {
+    transform: rotate(5deg);
+  }
+}
+
+/* sweeps across, then rests until the next round */
+@keyframes about-sheen {
+  25%,
+  to {
+    transform: translateX(400%) skewX(-20deg);
+  }
+}
+</style>

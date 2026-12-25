@@ -13,7 +13,8 @@ use crate::{
     db::sessions as sessions_db,
     error::{AppError, CommandResult},
     models::{
-        ExportCompleteEvent, ExportErrorEvent, ExportProgressEvent, ScrapedNoteInput, Session,
+        ExportCompleteEvent, ExportErrorEvent, ExportProgressEvent, ScrapeResumePoint,
+        ScrapedNoteInput, Session,
     },
     services::{date_parser, files, markdown, scraper, settings},
     state::{ActiveExportState, AppState},
@@ -211,6 +212,8 @@ pub fn start_export(
         images_count: 0,
         started_at: None,
         auth_window_label: scraper::auth_window_label(&session_id),
+        recent_keys: Default::default(),
+        list_scroll_top: 0.0,
     };
 
     {
@@ -404,6 +407,37 @@ pub fn report_export_total(
 }
 
 #[tauri::command]
+pub fn get_scrape_resume_point(
+    app: AppHandle,
+    state: State<'_, AppState>,
+    session_id: String,
+) -> CommandResult<ScrapeResumePoint> {
+    let guard = state
+        .active_export
+        .lock()
+        .map_err(|_| lock_error().to_string())?;
+    let export = guard
+        .as_ref()
+        .ok_or_else(|| AppError::ExportNotRunning.to_string())?;
+    if export.session_id != session_id {
+        return Err(AppError::SessionMismatch.to_string());
+    }
+
+    if export.notes_count > 0 {
+        emit_progress(
+            &app,
+            export,
+            "",
+            &format!(
+                "Mi Cloud page reloaded, continuing after note {}.",
+                export.notes_count
+            ),
+        );
+    }
+    Ok(export.resume_point())
+}
+
+#[tauri::command]
 pub fn append_scraped_note(
     app: AppHandle,
     state: State<'_, AppState>,
@@ -512,6 +546,7 @@ pub fn append_scraped_note(
     }
 
     export.notes_count += 1;
+    export.remember_list_position(note.list_key.clone(), note.list_scroll_top);
     sessions_db::update_session_progress(
         &state.db_path,
         &export.session_id,

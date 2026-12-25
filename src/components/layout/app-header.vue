@@ -1,41 +1,42 @@
 <script setup lang="ts">
-import { Download, FileJson2, FileText, History, Settings } from "@lucide/vue";
 import { SidebarTrigger } from "@/components/ui/sidebar";
-import { Separator } from "@/components/ui/separator";
 
 const route = useRoute();
 
-const headerMeta = computed(() => {
+const title = computed(() => {
   if (route.path.startsWith("/export")) {
-    return { title: "Export Notes", icon: Download };
+    return "Export notes";
   }
   if (route.path.startsWith("/history")) {
-    return { title: "Export History", icon: History };
+    return "History";
   }
   if (route.path.startsWith("/converter")) {
-    return { title: "Markdown to JSON Converter", icon: FileJson2 };
+    return "Convert Markdown to JSON";
   }
   if (route.path.startsWith("/viewer")) {
-    return { title: "Markdown Viewer", icon: FileText };
+    return "Exported files";
   }
   if (route.path.startsWith("/settings")) {
-    return { title: "Settings", icon: Settings };
+    return "Settings";
   }
-  return { title: "Xiaomi Note Exporter", icon: FileText };
+  return "Xiaomi Note Exporter";
 });
 </script>
 
 <template>
   <header
-    class="sticky top-0 z-10 border-b bg-background/95 px-2 py-3 backdrop-blur md:px-4 select-none"
+    class="shrink-0 overflow-hidden px-5 py-5 [scrollbar-gutter:stable] select-none md:px-8"
   >
-    <div class="flex items-center h-full space-x-3">
-      <SidebarTrigger />
-      <Separator orientation="vertical" />
-      <h2 class="flex items-center gap-2 text-lg font-semibold tracking-tight">
-        <component :is="headerMeta.icon" class="size-5 text-muted-foreground" />
-        <span>{{ headerMeta.title }}</span>
-      </h2>
+    <div
+      class="mx-auto flex items-center gap-3"
+      :class="{ 'max-w-6xl': !route.path.startsWith('/viewer') }"
+    >
+      <SidebarTrigger class="-ml-1.5 text-muted-foreground" />
+      <h1 class="font-display text-2xl font-semibold tracking-tight">
+        {{ title }}
+      </h1>
+      <!-- views teleport their buttons here -->
+      <div id="header-actions" class="ml-auto flex gap-2" />
     </div>
   </header>
 </template>

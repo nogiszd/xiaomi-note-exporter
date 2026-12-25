@@ -87,3 +87,7 @@ export async function checkLatestReleaseVersion(): Promise<string> {
 export async function closeSplashscreen(): Promise<void> {
   return invoke<void>("close_splashscreen");
 }
+
+export async function installUpdate(): Promise<void> {
+  return invoke<void>("install_update");
+}

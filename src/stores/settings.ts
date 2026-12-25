@@ -36,6 +36,8 @@ export const useSettingsStore = defineStore("settings", {
   },
   actions: {
     applyTheme(theme: AppSettings["theme"]) {
+      // read by public/splashscreen.html before the settings are available
+      localStorage.setItem("xne.theme", theme);
       const useDark =
         theme === "dark" ||
         (theme === "system" &&

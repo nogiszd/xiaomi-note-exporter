@@ -15,6 +15,14 @@
   const sessionId = "__SESSION_ID__";
   const exportImages = __EXPORT_IMAGES__;
 
+  // Mi Cloud keeps every opened note in memory until the tab runs out of it,
+  // so the page is reloaded regularly and the export continues where it stopped.
+  const RELOAD_AFTER_NOTES = 300;
+  const MIN_NOTES_BEFORE_RELOAD = 20;
+  const MAX_HEAP_USAGE = 0.5;
+  const RECENT_KEYS_LIMIT = 20;
+  const MAX_OPEN_ATTEMPTS = 10;
+
   const sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
 
   const resolveInvoke = async (timeoutMs = 30000) => {
@@ -93,27 +101,14 @@
     return cards.find((card) => classNameIncludes(card, "open")) || null;
   };
 
-  const resolveTargetCard = (openCard, cards, isFirstIteration) => {
+  const resolveTargetCard = (currentCard, cards, isFirstNote) => {
     if (!cards.length) return null;
 
-    if (isFirstIteration) {
-      return openCard || cards[0];
+    if (isFirstNote) {
+      return currentCard || cards[0];
     }
 
-    if (!openCard) {
-      return cards[0];
-    }
-
-    const openIndex = cards.indexOf(openCard);
-    if (openIndex < 0) {
-      return cards[0];
-    }
-
-    if (openIndex + 1 < cards.length) {
-      return cards[openIndex + 1];
-    }
-
-    return null;
+    return cards[cards.indexOf(currentCard) + 1] || null;
   };
 
   const isCardOpen = (card) => {
@@ -254,6 +249,103 @@
     return "";
   };
 
+  // Note IDs are used when every card has its own, otherwise the card text.
+  const getCardKeys = (cards) => {
+    const ids = cards.map(extractNoteId);
+    return cards.map((card, index) => {
+      const id = ids[index];
+      if (id && ids.indexOf(id) === ids.lastIndexOf(id)) {
+        return `id:${id}`;
+      }
+      return `text:${(card.textContent || "").trim()}`;
+    });
+  };
+
+  // Returns the newest exported note that is currently in the list.
+  const findExportedCard = (cards, exportedKeys, acceptOlder) => {
+    const keys = getCardKeys(cards);
+    const oldest = acceptOlder ? 0 : exportedKeys.length - 1;
+    for (let i = exportedKeys.length - 1; i >= oldest; i -= 1) {
+      const key = exportedKeys[i];
+      const index = keys.findIndex((candidate, position) => {
+        if (candidate !== key) return false;
+        // identical texts are possible, so the previous note has to match too
+        return (
+          key.startsWith("id:") ||
+          i === 0 ||
+          keys[position - 1] === exportedKeys[i - 1]
+        );
+      });
+      if (index >= 0) return { card: cards[index], keyIndex: i };
+    }
+    return null;
+  };
+
+  // The list loads more notes as it is scrolled, so the end is only reached
+  // when neither the position nor the height changes for a while.
+  const scrollList = async (list, top) => {
+    const previousTop = list.scrollTop;
+    const previousHeight = list.scrollHeight;
+    list.scrollTop = top;
+    await sleep(150);
+    return waitFor(
+      () =>
+        list.scrollTop !== previousTop || list.scrollHeight !== previousHeight,
+      5000,
+      100,
+    );
+  };
+
+  const scanForCard = async (list, find, maxTop = Infinity) => {
+    while (true) {
+      const found = find(getCards(list));
+      if (found) return found;
+      if (list.scrollTop >= maxTop) return null;
+      const step = Math.max(list.clientHeight * 0.6, 96);
+      if (!(await scrollList(list, list.scrollTop + step))) return null;
+    }
+  };
+
+  const findLastExportedCard = async (list, { exportedKeys, scrollTop }) => {
+    if (!exportedKeys.length) return null;
+    const findLast = (cards) => findExportedCard(cards, exportedKeys, false);
+    const findRecent = (cards) => findExportedCard(cards, exportedKeys, true);
+    const screen = Math.max(list.clientHeight, 96);
+    const nearbyTop = Math.max(0, scrollTop - screen * 3);
+    const nearbyBottom = scrollTop + screen * 5;
+
+    // the last note may have been moved or deleted in the meantime,
+    // so an older one close to the saved position is the next best match
+    for (const [find, top, bottom] of [
+      [findLast, nearbyTop, nearbyBottom],
+      [findRecent, nearbyTop, nearbyBottom],
+      [findLast, 0, Infinity],
+      [findRecent, 0, Infinity],
+    ]) {
+      if (list.scrollTop > top) {
+        list.scrollTop = top;
+        await sleep(300);
+      }
+      while (list.scrollTop < top - 1) {
+        if (!(await scrollList(list, top))) break;
+      }
+      const found = await scanForCard(list, find, bottom);
+      if (found) return found;
+    }
+    return null;
+  };
+
+  const shouldReload = (notesSinceLoad) => {
+    if (notesSinceLoad >= RELOAD_AFTER_NOTES) return true;
+    // only available in Chromium based webviews
+    const memory = window.performance.memory;
+    return (
+      notesSinceLoad >= MIN_NOTES_BEFORE_RELOAD &&
+      !!memory &&
+      memory.usedJSHeapSize > memory.jsHeapSizeLimit * MAX_HEAP_USAGE
+    );
+  };
+
   const getImageSrc = (img) => {
     if (!(img instanceof HTMLImageElement)) return "";
     return img.currentSrc || img.src || "";
@@ -370,25 +462,72 @@
         throw new Error("Could not find note list container.");
       }
 
-      let total = parseTotal();
-      if (total <= 0) {
-        total = getCards(listContainer).length;
-      }
-      if (total <= 0) {
-        throw new Error("No notes found for export.");
+      const resumePoint = await invoke("get_scrape_resume_point", {
+        sessionId,
+      });
+      let processed = resumePoint.notesCount;
+      let total = resumePoint.totalNotes;
+      let resumeFrom = null;
+
+      if (processed > 0) {
+        if (processed < total) {
+          await waitFor(() => getCards(listContainer).length > 0, 30000);
+          resumeFrom = await findLastExportedCard(listContainer, resumePoint);
+          if (!resumeFrom) {
+            throw new Error(
+              `Could not find the last exported note after reloading the page. Exported ${processed} of ${total} notes.`,
+            );
+          }
+        }
+      } else {
+        total = parseTotal();
+        if (total <= 0) {
+          total = getCards(listContainer).length;
+        }
+        if (total <= 0) {
+          throw new Error("No notes found for export.");
+        }
+
+        await invoke("report_export_total", { sessionId, total });
       }
 
-      await invoke("report_export_total", { sessionId, total });
-
-      let processed = 0;
+      let notesSinceLoad = 0;
       let guard = 0;
-      let isFirstIteration = true;
+      let exportedKeys = resumePoint.exportedKeys;
+      let scrollTop = resumePoint.scrollTop;
+      let positionLost = false;
+      let openAttempts = 0;
       let noTargetRetries = 0;
 
       while (processed < total && guard < total * 16) {
         const cards = getCards(listContainer);
-        const openCard = findOpenCard(listContainer, cards);
-        const target = resolveTargetCard(openCard, cards, isFirstIteration);
+        const isFirstNote = exportedKeys.length === 0;
+
+        // The open card is the last exported note, except after a reload (Mi Cloud
+        // opens the first note), a failed click, or when it is no longer rendered.
+        let currentCard =
+          resumeFrom || positionLost
+            ? null
+            : findOpenCard(listContainer, cards);
+        if (resumeFrom && cards.includes(resumeFrom.card)) {
+          currentCard = resumeFrom.card;
+        }
+        if (!currentCard && !isFirstNote) {
+          resumeFrom =
+            findExportedCard(cards, exportedKeys, true) ||
+            (await findLastExportedCard(listContainer, {
+              exportedKeys,
+              scrollTop,
+            }));
+          if (!resumeFrom) {
+            throw new Error(
+              `Lost the position in the note list. Exported ${processed} of ${total} notes.`,
+            );
+          }
+          positionLost = false;
+          continue;
+        }
+        const target = resolveTargetCard(currentCard, cards, isFirstNote);
 
         if (!target) {
           noTargetRetries += 1;
@@ -418,18 +557,46 @@
         }
         noTargetRetries = 0;
 
-        if (isFirstIteration) {
-          isFirstIteration = false;
+        if (resumeFrom) {
+          const targetKey = getCardKeys(cards)[cards.indexOf(target)];
+          const keyIndex = exportedKeys.indexOf(
+            targetKey,
+            resumeFrom.keyIndex + 1,
+          );
+          if (keyIndex >= 0) {
+            // already exported, move past it without opening it again
+            resumeFrom = { card: target, keyIndex };
+            listContainer.scrollBy(0, target.getBoundingClientRect().height);
+            await sleep(100);
+            continue;
+          }
         }
 
         target.click();
         const opened = await waitFor(() => isCardOpen(target), 5000, 120);
         if (!opened) {
+          openAttempts += 1;
+          if (openAttempts >= MAX_OPEN_ATTEMPTS) {
+            throw new Error(
+              `Could not open the next note. Exported ${processed} of ${total} notes.`,
+            );
+          }
+          // the click may still go through later, so do not rely on the open card
+          resumeFrom = null;
+          positionLost = true;
           await sleep(250);
           continue;
         }
+        openAttempts = 0;
+        resumeFrom = null;
+        positionLost = false;
         await sleep(240);
 
+        const currentCards = getCards(listContainer);
+        const listKey =
+          getCardKeys(currentCards)[currentCards.indexOf(target)] ||
+          getCardKeys([target])[0];
+        scrollTop = listContainer.scrollTop;
         const createdString = extractCreatedString(target);
         const noteId = extractNoteId(target);
         const cookieHeader = document.cookie || "";
@@ -470,10 +637,18 @@
             cookieHeader: cookieHeader || null,
             unsupported,
             images,
+            listKey,
+            listScrollTop: scrollTop,
           },
         });
 
         processed += 1;
+        exportedKeys = [...exportedKeys, listKey].slice(-RECENT_KEYS_LIMIT);
+        notesSinceLoad += 1;
+        if (processed < total && shouldReload(notesSinceLoad)) {
+          window.location.reload();
+          return;
+        }
         listContainer.scrollBy(0, target.getBoundingClientRect().height);
         await sleep(420);
       }

@@ -2,7 +2,8 @@
 import * as yup from "yup";
 import AppForm from "@/components/forms/app-form.vue";
 import AppFormPathField from "@/components/forms/app-form-path-field.vue";
-import { Button } from "@/components/ui/button";
+import AppFormRow from "@/components/forms/app-form-row.vue";
+import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs";
 
 const emit = defineEmits<{
   convert: [sourcePath: string, outputPath: string];
@@ -11,9 +12,11 @@ const emit = defineEmits<{
 const props = withDefaults(
   defineProps<{
     initialSourcePath?: string;
+    busy?: boolean;
   }>(),
   {
     initialSourcePath: "",
+    busy: false,
   },
 );
 
@@ -36,11 +39,6 @@ const initialValues = {
   outputPath: "",
 };
 const sourceMode = ref<"file" | "directory">("file");
-const sourceDescription = computed(() =>
-  sourceMode.value === "file"
-    ? "Pick a markdown file to convert."
-    : "Pick a folder that contains exported markdown files.",
-);
 const sourcePlaceholder = computed(() =>
   sourceMode.value === "file"
     ? `C:\\User\\Documents\\Xiaomi Note Exporter\\exported_notes_01-01-2026_12-00-00.md`
@@ -61,48 +59,37 @@ function handleSubmit(values: Record<string, unknown>) {
   <AppForm
     :schema="converterSchema"
     :initial-values="initialValues"
-    title="Convert Markdown to JSON"
-    description="Provide a markdown file or folder and choose where to write JSON output."
-    submit-label="Convert"
+    :submit-label="busy ? 'Converting...' : 'Convert'"
+    :submit-disabled="busy"
     submitting-label="Converting..."
     @submit="handleSubmit"
   >
     <template #default>
-      <div class="flex flex-wrap items-center gap-2">
-        <Button
-          type="button"
-          size="sm"
-          :variant="sourceMode === 'file' ? 'default' : 'outline'"
-          @click="sourceMode = 'file'"
-        >
-          Source File
-        </Button>
-        <Button
-          type="button"
-          size="sm"
-          :variant="sourceMode === 'directory' ? 'default' : 'outline'"
-          @click="sourceMode = 'directory'"
-        >
-          Source Folder
-        </Button>
-      </div>
+      <AppFormRow
+        label="Source"
+      >
+        <Tabs v-model="sourceMode">
+          <TabsList aria-label="Source">
+            <TabsTrigger value="file" class="px-4">File</TabsTrigger>
+            <TabsTrigger value="directory" class="px-4">Folder</TabsTrigger>
+          </TabsList>
+        </Tabs>
+      </AppFormRow>
       <AppFormPathField
         name="sourcePath"
-        label="Source markdown file or folder"
+        :label="sourceMode === 'file' ? 'Markdown file' : 'Markdown folder'"
         :mode="sourceMode"
         dialog-title="Select source path"
         :placeholder="sourcePlaceholder"
-        :description="sourceDescription"
         :filters="[{ name: 'Markdown', extensions: ['md', 'markdown'] }]"
       />
       <AppFormPathField
         name="outputPath"
-        label="Output JSON path"
+        label="Output file"
         mode="file"
         operation="save"
         dialog-title="Save output JSON file"
         :placeholder="`C:\\User\\Documents\\Xiaomi Note Exporter\\exported_notes.json`"
-        description="Choose where the converted JSON file will be saved."
         :filters="[{ name: 'JSON', extensions: ['json'] }]"
       />
     </template>

@@ -1,6 +1,6 @@
 [package]
 name = "xiaomi-note-exporter"
-version = "2.6.0"
+version = "3.0.0"
 description = "Tool for exporting notes from Mi Cloud"
 authors = ["you"]
 edition = "2021"
@@ -25,12 +25,12 @@ serde = { version = "1", features = ["derive"] }
 serde_json = "1"
 base64 = "0.23"
 chrono = { version = "0.4", features = ["clock"] }
-rusqlite = { version = "0.38.0", features = ["bundled"] }
+rusqlite = { version = "0.44.0", features = ["bundled"] }
 sha2 = "0.11"
 thiserror = "2"
 tokio = { version = "1", features = ["time"] }
 uuid = { version = "1", features = ["v4"] }
 walkdir = "2.5"
 url = "2.5"
-reqwest = { version = "0.12", features = ["blocking", "json"] }
+reqwest = { version = "0.13", features = ["blocking", "json"] }
 scraper = "0.25.0"

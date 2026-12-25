@@ -79,9 +79,7 @@ function handleSubmit(values: Record<string, unknown>) {
   <AppForm
     :schema="exportSchema"
     :initial-values="initialValues"
-    title="Start Export"
-    description="Sign in to Mi Cloud in the popup window and let the exporter scrape your notes. Export path comes from Settings."
-    submit-label="Start Export"
+    submit-label="Start export"
     submitting-label="Starting..."
     @submit="handleSubmit"
   >
@@ -93,45 +91,39 @@ function handleSubmit(values: Record<string, unknown>) {
         autocomplete="off"
       />
 
-      <div class="grid gap-4 rounded-lg border p-3">
+      <AppFormSwitchField
+        name="split"
+        label="Split notes into files"
+        description="One Markdown file per note."
+      />
+
+      <template v-if="Boolean(values.split)">
         <AppFormSwitchField
-          name="split"
-          label="Split notes into files"
-          description="Create a separate markdown file per note instead of one aggregated file."
-          borderless
+          name="nameByTitle"
+          label="Name files by note title"
+          description="Untitled notes use the timestamp format."
         />
 
-        <template v-if="Boolean(values.split)">
-          <AppFormSwitchField
-            name="nameByTitle"
-            label="Name files by note title"
-            description="When on, each file is named after its note title (falls back to the timestamp format if the title is empty)."
-            borderless
-          />
-
-          <AppFormInputField
-            v-if="!Boolean(values.nameByTitle)"
-            name="timestampFormat"
-            label="Timestamp format"
-            placeholder="dd-MM-yyyy_HH-mm-ss"
-            description=".NET-style timestamp format used in split filenames. Use filename-safe separators such as - and _."
-          />
-        </template>
-      </div>
-
-      <div class="grid rounded-lg border p-3">
         <AppFormInputField
-          name="createdDateFormat"
-          label="Created date format"
-          placeholder="dd/MM/yyyy HH:mm"
-          description=".NET-style creation date format appended to each note (e.g. Created at: 05/05/2026 13:42)."
+          v-if="!Boolean(values.nameByTitle)"
+          name="timestampFormat"
+          label="Timestamp format"
+          placeholder="dd-MM-yyyy_HH-mm-ss"
+          description=".NET date format, used in file names."
         />
-      </div>
+      </template>
+
+      <AppFormInputField
+        name="createdDateFormat"
+        label="Created date format"
+        placeholder="dd/MM/yyyy HH:mm"
+        description=".NET date format, e.g. 05/05/2026 13:42."
+      />
 
       <AppFormSwitchField
         name="exportImages"
         label="Export embedded images"
-        description="Save image attachments and add markdown links to them."
+        description="Saves images and links them in the notes."
       />
     </template>
   </AppForm>

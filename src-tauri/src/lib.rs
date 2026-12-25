@@ -11,7 +11,11 @@ use std::{fs, io};
 
 use tauri::Manager;
 
-use crate::{db::sessions::init_db, services::settings, state::AppState};
+use crate::{
+    db::sessions::init_db,
+    services::{settings, update},
+    state::AppState,
+};
 
 #[tauri::command]
 fn close_splashscreen(app: tauri::AppHandle) -> Result<(), String> {
@@ -62,6 +66,7 @@ pub fn run() {
             settings::bootstrap_settings(&settings_path, &documents_dir)
                 .map_err(|error| io::Error::other(error.to_string()))?;
             app.manage(AppState::new(db_path, settings_path));
+            update::remove_old_installers_in_background();
             Ok(())
         })
         .invoke_handler(tauri::generate_handler![
@@ -69,6 +74,7 @@ pub fn run() {
             commands::export::download_scrape_image,
             commands::export::cancel_export,
             commands::export::report_export_total,
+            commands::export::get_scrape_resume_point,
             commands::export::append_scraped_note,
             commands::export::finish_scrape,
             commands::export::fail_scrape,
@@ -83,6 +89,7 @@ pub fn run() {
             commands::settings::get_app_settings,
             commands::settings::update_app_settings,
             commands::settings::check_latest_release_version,
+            commands::update::install_update,
             close_splashscreen
         ])
         .run(tauri::generate_context!())

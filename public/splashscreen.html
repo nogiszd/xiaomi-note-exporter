@@ -4,35 +4,26 @@
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <title>Xiaomi Note Exporter</title>
+    <script>
+      const theme = localStorage.getItem("xne.theme") || "system";
+      const dark =
+        theme === "dark" ||
+        (theme === "system" &&
+          matchMedia("(prefers-color-scheme: dark)").matches);
+      document.documentElement.classList.toggle("dark", dark);
+    </script>
     <style>
+      /* same as --paper, --paper-rule and --paper-ink in src/style.css */
       :root {
-        color-scheme: light dark;
-        font-family:
-          "Segoe UI",
-          -apple-system,
-          BlinkMacSystemFont,
-          sans-serif;
-
-        --radius: 0.75rem;
-        --background: oklch(1 0 0);
-        --foreground: oklch(0.145 0 0);
-        --card: oklch(1 0 0);
-        --card-foreground: oklch(0.145 0 0);
-        --muted: oklch(0.97 0 0);
-        --muted-foreground: oklch(0.556 0 0);
-        --border: oklch(0.922 0 0);
+        --paper: #fdc454;
+        --paper-rule: #e39f22;
+        --paper-ink: #2b1f05;
       }
 
-      @media (prefers-color-scheme: dark) {
-        :root {
-          --background: oklch(0.145 0 0);
-          --foreground: oklch(0.985 0 0);
-          --card: oklch(0.205 0 0);
-          --card-foreground: oklch(0.985 0 0);
-          --muted: oklch(0.269 0 0);
-          --muted-foreground: oklch(0.708 0 0);
-          --border: oklch(1 0 0 / 10%);
-        }
+      :root.dark {
+        --paper: #f2b43f;
+        --paper-rule: #c98712;
+        --paper-ink: #241a03;
       }
 
       * {
@@ -41,112 +32,106 @@
 
       body {
         margin: 0;
-        min-height: 100vh;
-        display: grid;
-        place-items: center;
-        background: var(--background);
-        color: var(--foreground);
-      }
-
-      header {
-        display: flex;
-        flex-direction: column;
-        align-items: center;
-        gap: 1rem;
-      }
-
-      .card {
-        width: min(420px, 92vw);
-        border-radius: var(--radius);
-        border: 1px solid var(--border);
-        background: var(--card);
-        color: var(--card-foreground);
-        box-shadow: 0 1px 2px hsl(0 0% 0% / 0.08);
-        padding: 1.5rem;
-      }
-
-      .row {
-        display: flex;
-        align-items: center;
-        gap: 0.875rem;
-      }
-
-      .logo-shell {
-        width: 3.25rem;
-        height: 3.25rem;
-        border-radius: calc(var(--radius) - 2px);
-        border: 1px solid var(--border);
-        background: var(--muted);
-        display: grid;
-        place-items: center;
-        flex-shrink: 0;
+        height: 100vh;
         overflow: hidden;
-      }
-
-      .title {
-        margin: 0;
-        font-size: 1rem;
-        font-weight: 600;
-        line-height: 1.2;
-      }
-
-      .loading {
         display: flex;
         flex-direction: column;
-        align-items: center;
+        justify-content: space-between;
+        padding: 2rem 2rem 2.75rem;
+        background: var(--paper);
+        color: var(--paper-ink);
+        -webkit-user-select: none;
+        user-select: none;
+        cursor: default;
+        font-family:
+          "Segoe UI",
+          -apple-system,
+          BlinkMacSystemFont,
+          sans-serif;
       }
 
-      .subtitle {
-        margin: 0.2rem 0 0;
-        font-size: 0.82rem;
-        color: var(--muted-foreground);
+      h1 {
+        margin: 0;
+        font-size: 1.75rem;
+        font-weight: 600;
+        line-height: 1.15;
+        letter-spacing: -0.02em;
       }
 
-      .spinner-wrap {
-        margin-top: 1.25rem;
+      p {
+        margin: 0.4rem 0 0;
+        font-size: 0.95rem;
       }
 
-      .spinner {
-        width: 2rem;
-        height: 2rem;
-        border-radius: 9999px;
-        border: 3px solid var(--muted);
-        border-top-color: var(--foreground);
-        animation: spin 0.9s linear infinite;
+      .line {
+        position: relative;
+        height: 1.5rem;
+        margin: 0 -2rem;
+        border-bottom: 3px solid var(--paper-rule);
       }
 
-      .hint {
-        margin: 0.55rem 0 0;
-        font-size: 0.75rem;
-        color: var(--muted-foreground);
+      .ink {
+        position: absolute;
+        bottom: 0;
+        left: 0;
+        width: 100%;
+        height: 20px;
+        background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='74' height='20' fill='none' stroke='%232b1f05' stroke-width='2.2' stroke-linecap='round'%3E%3Cpath d='M0 17C8 17 13 4 9 4S5 17 13 17 24 8 21 8 17 17 24 17 33 8 34 8 32 17 37 17 47 2 43 2 40 17 47 17 58 8 55 8 51 17 58 17 66 17 74 17'/%3E%3C/svg%3E")
+          repeat-x left bottom;
+        animation: ink 1.8s ease-in-out both;
       }
 
-      @keyframes spin {
-        0% {
-          transform: rotate(0deg);
+      .pen {
+        position: absolute;
+        bottom: 2px;
+        left: 100%;
+        width: 72px;
+        height: 72px;
+        animation: pen 1.8s ease-in-out both;
+      }
+
+      @keyframes ink {
+        from {
+          width: 0;
         }
-        100% {
-          transform: rotate(360deg);
+      }
+
+      @keyframes pen {
+        from {
+          left: 0;
+        }
+      }
+
+      @media (prefers-reduced-motion: reduce) {
+        .ink,
+        .pen {
+          animation: none;
+        }
+
+        .pen {
+          left: calc(100% - 6rem);
         }
       }
     </style>
   </head>
   <body>
-    <main class="card">
-      <header>
-        <div class="logo-shell">
-          <img class="logo" src="/logo.svg" alt="Application logo" />
-        </div>
-        <div class="row">
-          <h1 class="title">Xiaomi Note Exporter</h1>
-        </div>
-      </header>
-      <section class="loading">
-        <div class="spinner-wrap" aria-hidden="true">
-          <div class="spinner"></div>
-        </div>
-        <p class="hint">Loading data and preferences...</p>
-      </section>
+    <main>
+      <h1>Xiaomi Note Exporter</h1>
+      <p>Getting things ready...</p>
     </main>
+    <div class="line" aria-hidden="true">
+      <div class="ink"></div>
+      <svg class="pen" viewBox="0 0 80 80">
+        <path
+          d="M1 79 C3 66 8 55 17 46 L58 5 Q63 0 68 5 L75 12 Q80 17 75 22 L34 63 C25 72 14 77 1 79 Z"
+          fill="#fffaf0"
+        />
+        <path
+          d="M1 79 C14 77 25 72 34 63 L75 22 Q78 19 77 15 L30 58 C21 67 12 73 1 79 Z"
+          fill="#f3dba6"
+        />
+        <path d="M1 79 L4.5 68 Q9 71 12 75.5 Z" fill="currentColor" />
+      </svg>
+    </div>
   </body>
 </html>

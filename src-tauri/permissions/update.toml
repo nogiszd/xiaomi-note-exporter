@@ -1,0 +1,4 @@
+[[permission]]
+identifier = "allow-install-update"
+description = "Allows downloading and starting the installer. Only for the main window, never for the Mi Cloud window."
+commands.allow = ["install_update"]

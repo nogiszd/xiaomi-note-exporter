@@ -68,3 +68,5 @@ Used libraries:
 - [rusqlite](https://github.com/rusqlite/rusqlite) - [MIT License](https://opensource.org/licenses/MIT)
 - [reqwest](https://github.com/seanmonstar/reqwest) - [MIT License](https://opensource.org/licenses/MIT)
 - [chrono](https://github.com/chronotope/chrono) - [MIT License](https://opensource.org/licenses/MIT)
+- [Onest](https://github.com/simpals/onest) - [SIL Open Font License 1.1](https://openfontlicense.org/)
+- [Bricolage Grotesque](https://github.com/ateliertriay/bricolage) - [SIL Open Font License 1.1](https://openfontlicense.org/)
