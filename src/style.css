@@ -166,10 +166,28 @@
   --md-bk-color: var(--background);
   --md-border-color: var(--border);
   --md-color: var(--foreground);
+  --md-scrollbar-bg-color: transparent;
+  --md-scrollbar-thumb-color: var(--border);
+  --md-scrollbar-thumb-hover-color: var(--input);
+  --md-scrollbar-thumb-active-color: var(--input);
 }
 
 #app .md-editor .md-editor-preview {
-  @apply font-sans;
+  @apply font-sans wrap-break-word;
+  word-break: normal;
+}
+
+/* Tailwind removes list markers */
+#app .md-editor .md-editor-preview ol {
+  list-style: decimal;
+}
+
+#app .md-editor .md-editor-preview ul {
+  list-style: disc;
+}
+
+#app .md-editor .md-editor-resize-operate {
+  background-color: var(--border);
 }
 
 /* contrast for the checked switch in light mode */
