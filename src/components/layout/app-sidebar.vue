@@ -1,6 +1,5 @@
 <script setup lang="ts">
 import {
-  Activity,
   Ban,
   CheckCircle2,
   CircleHelp,
@@ -12,7 +11,6 @@ import {
   Play,
   Settings,
 } from "@lucide/vue";
-import { Badge } from "@/components/ui/badge";
 import {
   Sidebar,
   SidebarContent,
@@ -23,7 +21,6 @@ import {
   SidebarMenu,
   SidebarMenuButton,
   SidebarMenuItem,
-  SidebarSeparator,
   useSidebar,
 } from "@/components/ui/sidebar";
 import AppAbout from "@/components/layout/app-about.vue";
@@ -32,14 +29,16 @@ import logo from "@/assets/logo.png";
 const router = useRouter();
 const route = useRoute();
 const exportStore = useExportStore();
-const { state, open, setOpen, isMobile } = useSidebar();
+const { open, setOpen, isMobile } = useSidebar();
 const SIDEBAR_STORAGE_KEY = "xne.sidebar.open";
 const isAboutOpen = ref(false);
 
-type SecondaryNavItem =
+type NavItem =
   | {
       type: "route";
       to: string;
+      /** Another route that belongs to this section. */
+      also?: string;
       label: string;
       icon: unknown;
     }
@@ -50,13 +49,22 @@ type SecondaryNavItem =
       onClick: () => void;
     };
 
-const primaryNavItems = [
-  { to: "/export", label: "Export", icon: Download },
-  { to: "/history", label: "History", icon: History },
-  { to: "/converter", label: "Converter", icon: FileJson2 },
+const navButtonClass =
+  "h-9 gap-2.5 px-2.5 data-[active=true]:bg-background data-[active=true]:text-foreground data-[active=true]:shadow-xs data-[active=true]:hover:bg-background data-[active=true]:[&>svg]:text-sidebar-ring";
+
+const primaryNavItems: NavItem[] = [
+  { type: "route", to: "/export", label: "Export", icon: Download },
+  {
+    type: "route",
+    to: "/history",
+    also: "/viewer",
+    label: "History",
+    icon: History,
+  },
+  { type: "route", to: "/converter", label: "Converter", icon: FileJson2 },
 ];
 
-const secondaryNavItems: SecondaryNavItem[] = [
+const secondaryNavItems: NavItem[] = [
   { type: "route", to: "/settings", label: "Settings", icon: Settings },
   {
     type: "action",
@@ -68,8 +76,10 @@ const secondaryNavItems: SecondaryNavItem[] = [
   },
 ];
 
-const isCollapsed = computed(() => state.value === "collapsed");
+const navGroups = [primaryNavItems, secondaryNavItems];
+
 const statusLabel = computed(() => exportStore.statusText || "Idle");
+const showStatus = computed(() => statusLabel.value !== "Idle");
 const statusMeta = computed(() => {
   const normalized = statusLabel.value.toLowerCase();
 
@@ -80,16 +90,16 @@ const statusMeta = computed(() => {
   ) {
     return {
       icon: LoaderCircle,
-      iconClass: "size-4! animate-spin text-sky-500",
+      iconClass: "size-4! animate-spin motion-reduce:animate-none",
     };
   }
 
   if (normalized.startsWith("completed")) {
-    return { icon: CheckCircle2, iconClass: "size-4! text-emerald-500" };
+    return { icon: CheckCircle2, iconClass: "size-4! text-success" };
   }
 
   if (normalized.startsWith("cancel")) {
-    return { icon: Ban, iconClass: "size-4! text-amber-500" };
+    return { icon: Ban, iconClass: "size-4! text-muted-foreground" };
   }
 
   if (normalized.startsWith("error")) {
@@ -99,8 +109,11 @@ const statusMeta = computed(() => {
   return { icon: Play, iconClass: "size-4! text-muted-foreground" };
 });
 
-function isActive(path: string) {
-  return route.path.startsWith(path);
+function isActive(item: Extract<NavItem, { type: "route" }>) {
+  return (
+    route.path.startsWith(item.to) ||
+    (item.also !== undefined && route.path.startsWith(item.also))
+  );
 }
 
 function goToExport() {
@@ -151,65 +164,33 @@ watch(open, (value) => {
 </script>
 
 <template>
-  <Sidebar collapsible="icon" variant="sidebar">
-    <SidebarHeader>
-      <SidebarMenu>
-        <SidebarMenuItem>
-          <SidebarMenuButton
-            size="lg"
-            :tooltip="isCollapsed ? 'Xiaomi Notes Exporter' : undefined"
-          >
-            <div
-              class="flex aspect-square size-8 items-center justify-center rounded-lg overflow-clip text-primary-foreground"
-            >
-              <img :src="logo" />
-            </div>
-            <div
-              class="grid flex-1 text-left text-sm leading-tight group-data-[collapsible=icon]:hidden"
-            >
-              <span class="truncate font-semibold">Xiaomi Notes Exporter</span>
-            </div>
-          </SidebarMenuButton>
-        </SidebarMenuItem>
-      </SidebarMenu>
+  <Sidebar collapsible="icon" variant="sidebar" class="border-none!">
+    <SidebarHeader class="pt-4">
+      <div
+        data-tauri-drag-region
+        class="flex h-10 items-center gap-2.5 px-1 select-none group-data-[collapsible=icon]:px-0"
+      >
+        <img :src="logo" alt="" class="pointer-events-none size-8 shrink-0 rounded-[0.6rem]" />
+        <span
+          class="pointer-events-none truncate font-display text-base font-semibold tracking-tight text-foreground group-data-[collapsible=icon]:hidden"
+          >Xiaomi Note Exporter</span
+        >
+      </div>
     </SidebarHeader>
 
-    <SidebarContent>
-      <SidebarGroup>
+    <SidebarContent class="justify-between">
+      <SidebarGroup v-for="(items, index) in navGroups" :key="index">
         <SidebarGroupContent>
           <SidebarMenu>
-            <SidebarMenuItem v-for="item in primaryNavItems" :key="item.to">
-              <SidebarMenuButton
-                as-child
-                :is-active="isActive(item.to)"
-                :tooltip="item.label"
-              >
-                <RouterLink :to="item.to" class="flex items-center gap-2">
-                  <component :is="item.icon" />
-                  <span>{{ item.label }}</span>
-                </RouterLink>
-              </SidebarMenuButton>
-            </SidebarMenuItem>
-          </SidebarMenu>
-        </SidebarGroupContent>
-      </SidebarGroup>
-
-      <SidebarSeparator />
-
-      <SidebarGroup>
-        <SidebarGroupContent>
-          <SidebarMenu>
-            <SidebarMenuItem
-              v-for="item in secondaryNavItems"
-              :key="item.type === 'route' ? item.to : item.label"
-            >
+            <SidebarMenuItem v-for="item in items" :key="item.label">
               <SidebarMenuButton
                 v-if="item.type === 'route'"
                 as-child
-                :is-active="isActive(item.to)"
+                :is-active="isActive(item)"
                 :tooltip="item.label"
+                :class="navButtonClass"
               >
-                <RouterLink :to="item.to" class="flex items-center gap-2">
+                <RouterLink :to="item.to">
                   <component :is="item.icon" />
                   <span>{{ item.label }}</span>
                 </RouterLink>
@@ -217,6 +198,7 @@ watch(open, (value) => {
               <SidebarMenuButton
                 v-else
                 :tooltip="item.label"
+                :class="navButtonClass"
                 @click="item.onClick"
               >
                 <component :is="item.icon" />
@@ -228,26 +210,19 @@ watch(open, (value) => {
       </SidebarGroup>
     </SidebarContent>
 
-    <SidebarFooter>
+    <SidebarFooter v-if="showStatus" class="pb-3">
       <SidebarMenu>
         <SidebarMenuItem>
-          <SidebarMenuButton :tooltip="statusLabel" @click="goToExport">
-            <Activity />
-            <span>{{
-              exportStore.isRunning ? "View Running Export" : "Go to Export"
-            }}</span>
+          <SidebarMenuButton
+            :tooltip="statusLabel"
+            :class="navButtonClass"
+            @click="goToExport"
+          >
+            <component :is="statusMeta.icon" :class="statusMeta.iconClass" />
+            <span class="tabular-nums">{{ statusLabel }}</span>
           </SidebarMenuButton>
         </SidebarMenuItem>
       </SidebarMenu>
-      <Badge
-        variant="outline"
-        class="w-full gap-1 text-sm group-data-[collapsible=icon]:mx-auto group-data-[collapsible=icon]:px-1"
-      >
-        <component :is="statusMeta.icon" :class="statusMeta.iconClass" />
-        <span class="group-data-[collapsible=icon]:hidden">{{
-          statusLabel
-        }}</span>
-      </Badge>
     </SidebarFooter>
   </Sidebar>
 

@@ -5,7 +5,7 @@ import { ChevronLeft } from "@lucide/vue";
 
 import type { FileEntry } from "@/types";
 import { Button } from "@/components/ui/button";
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { Input } from "@/components/ui/input";
 import { ScrollArea } from "@/components/ui/scroll-area";
 
 import "md-editor-v3/lib/style.css";
@@ -29,6 +29,21 @@ const sessionId = computed(() => {
   const param = route.params.sessionId;
   return typeof param === "string" ? param : "";
 });
+
+const SEARCH_THRESHOLD = 10;
+const search = ref("");
+const visibleFiles = computed(() => {
+  const query = search.value.trim().toLowerCase();
+  return query
+    ? files.value.filter((entry) =>
+        displayName(entry).toLowerCase().includes(query),
+      )
+    : files.value;
+});
+
+function displayName(entry: FileEntry) {
+  return entry.name.replace(/\.md$/i, "");
+}
 
 const activeFile = computed(
   () =>
@@ -88,6 +103,7 @@ async function loadSessionFiles() {
   loading.value = true;
   errorMessage.value = "";
   saveStatus.value = "";
+  search.value = "";
 
   try {
     const session = await sessionsStore.findById(sessionId.value);
@@ -153,63 +169,84 @@ onMounted(() => {
 </script>
 
 <template>
-  <section class="grid h-full min-h-0 gap-4 lg:grid-cols-[240px_minmax(0,1fr)]">
-    <Card class="flex h-full min-h-0 flex-col overflow-hidden">
-      <CardHeader>
-        <CardTitle class="text-base">Files</CardTitle>
-      </CardHeader>
-      <CardContent class="min-h-0 flex-1 overflow-hidden">
-        <ScrollArea class="h-full">
-          <div class="grid gap-2">
-            <Button
-              v-for="entry in files"
-              :key="entry.path"
-              type="button"
-              :variant="entry.path === activeFilePath ? 'secondary' : 'ghost'"
-              class="justify-start truncate text-right text-rtl"
-              @click="
-                activeFilePath = entry.path;
-                loadActiveFile();
-              "
-            >
-              {{ entry.name }}
-            </Button>
-          </div>
-        </ScrollArea>
-      </CardContent>
-    </Card>
+  <section
+    class="grid h-full min-h-0 grid-rows-[10rem_minmax(0,1fr)] gap-6 lg:grid-cols-[240px_minmax(0,1fr)] lg:grid-rows-1"
+  >
+    <div class="flex h-full min-h-0 flex-col gap-3">
+      <Input
+        v-if="files.length > SEARCH_THRESHOLD"
+        v-model="search"
+        type="search"
+        name="search"
+        placeholder="Search"
+        aria-label="Search files"
+        class="shrink-0"
+      />
+      <p
+        v-if="search && visibleFiles.length === 0"
+        class="px-3 text-sm text-muted-foreground"
+      >
+        No matches
+      </p>
+      <ScrollArea
+        class="min-h-0 flex-1 [&_[data-slot=scroll-area-scrollbar]]:w-1.5"
+      >
+        <div class="grid gap-1 p-0.5 pr-2.5">
+          <Button
+            v-for="entry in visibleFiles"
+            :key="entry.path"
+            type="button"
+            :variant="entry.path === activeFilePath ? 'secondary' : 'ghost'"
+            :aria-current="entry.path === activeFilePath ? 'true' : undefined"
+            :title="entry.name"
+            class="min-w-0 justify-start px-3 font-normal aria-[current=true]:font-medium"
+            @click="
+              activeFilePath = entry.path;
+              loadActiveFile();
+            "
+          >
+            <span class="truncate">{{ displayName(entry) }}</span>
+          </Button>
+        </div>
+      </ScrollArea>
+    </div>
 
     <div class="flex h-full min-h-0 flex-col gap-4">
-      <div class="flex flex-wrap items-center justify-between gap-2">
-        <div class="flex flex-wrap items-center gap-2">
-          <Button type="button" @click="saveFile">Save</Button>
-          <Button type="button" variant="outline" @click="goToConverter">
-            Export to JSON
-          </Button>
-          <span v-if="saveStatus" class="text-xs text-muted-foreground">
-            {{ saveStatus }}
-          </span>
-        </div>
-        <Button type="button" variant="outline" @click="router.back()">
-          <ChevronLeft /> Go Back
+      <div class="flex flex-wrap items-center gap-2">
+        <Button type="button" :disabled="!activeFile" @click="saveFile"
+          >Save</Button
+        >
+        <Button type="button" variant="outline" @click="goToConverter">
+          Convert to JSON
+        </Button>
+        <span
+          v-if="saveStatus"
+          role="status"
+          class="text-sm text-muted-foreground"
+        >
+          {{ saveStatus }}
+        </span>
+        <Button
+          type="button"
+          variant="ghost"
+          class="ml-auto"
+          @click="router.back()"
+        >
+          <ChevronLeft /> Go back
         </Button>
       </div>
 
-      <Card v-if="loading" class="flex-1">
-        <CardContent class="pt-6 text-sm text-muted-foreground">
-          Loading files...
-        </CardContent>
-      </Card>
-      <Card v-else-if="errorMessage" class="flex-1 border-destructive/50">
-        <CardContent class="pt-6 text-sm text-destructive">
-          {{ errorMessage }}
-        </CardContent>
-      </Card>
-      <Card v-else-if="!activeFile" class="flex-1">
-        <CardContent class="pt-6 text-sm text-muted-foreground">
-          No file selected.
-        </CardContent>
-      </Card>
+      <p v-if="loading" class="text-muted-foreground">Loading files...</p>
+      <p
+        v-else-if="errorMessage"
+        role="alert"
+        class="rounded-xl bg-destructive/10 p-4 text-sm text-destructive"
+      >
+        {{ errorMessage }}
+      </p>
+      <p v-else-if="!activeFile" class="text-muted-foreground">
+        No files found.
+      </p>
       <div v-else class="min-h-0 flex-1">
         <MdEditor
           v-model="content"
@@ -219,7 +256,7 @@ onMounted(() => {
           language="en-US"
           :sanitize="sanitizePreviewHtml"
           :toolbars-exclude="['fullscreen', 'save', 'htmlPreview', 'github']"
-          :style="{ height: '100%', borderRadius: '0.475rem' }"
+          :style="{ height: '100%', borderRadius: 'var(--radius)' }"
           @on-save="saveFile"
         />
       </div>

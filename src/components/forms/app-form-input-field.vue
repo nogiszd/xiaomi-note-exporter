@@ -1,12 +1,6 @@
 <script setup lang="ts">
 import { useField } from "vee-validate";
-import {
-  Field,
-  FieldContent,
-  FieldDescription,
-  FieldError,
-  FieldLabel,
-} from "@/components/ui/field";
+import AppFormRow from "@/components/forms/app-form-row.vue";
 import { Input } from "@/components/ui/input";
 
 const props = withDefaults(
@@ -33,21 +27,22 @@ const fieldId = computed(() => `field-${props.name.replace(/[^a-zA-Z0-9_-]/g, "-
 </script>
 
 <template>
-  <Field>
-    <FieldLabel :for="fieldId">{{ label }}</FieldLabel>
-    <FieldContent>
-      <Input
-        :id="fieldId"
-        :model-value="value"
-        :placeholder="placeholder"
-        :type="type"
-        :autocomplete="autocomplete"
-        :disabled="disabled"
-        @update:model-value="value = String($event)"
-        @blur="handleBlur"
-      />
-      <FieldDescription v-if="description">{{ description }}</FieldDescription>
-      <FieldError :errors="errorMessage ? [errorMessage] : []" />
-    </FieldContent>
-  </Field>
+  <AppFormRow
+    :field-id="fieldId"
+    :label="label"
+    :description="description"
+    :error="errorMessage"
+  >
+    <Input
+      :id="fieldId"
+      :model-value="value"
+      :placeholder="placeholder"
+      :type="type"
+      :autocomplete="autocomplete"
+      :disabled="disabled"
+      :aria-invalid="Boolean(errorMessage)"
+      @update:model-value="value = String($event)"
+      @blur="handleBlur"
+    />
+  </AppFormRow>
 </template>

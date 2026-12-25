@@ -1,26 +1,64 @@
 <script setup lang="ts">
-import { openUrl } from "@tauri-apps/plugin-opener";
-import { Badge } from "@/components/ui/badge";
-import { Button } from "@/components/ui/button";
 import {
-  Card,
-  CardAction,
-  CardContent,
-  CardDescription,
-  CardHeader,
-  CardTitle,
-} from "@/components/ui/card";
+  CircleAlert,
+  CircleArrowDown,
+  CircleCheck,
+  RefreshCw,
+} from "@lucide/vue";
+import { openUrl } from "@tauri-apps/plugin-opener";
+import { Button } from "@/components/ui/button";
 
 const updateStore = useUpdateStore();
+const exportStore = useExportStore();
 const {
   checking,
   errorMessage,
   hasChecked,
   hasUpdate,
   upToDate,
+  canInstall,
+  installing,
+  installError,
+  installSummary,
   normalizedCurrentVersion,
   normalizedLatestVersion,
 } = storeToRefs(updateStore);
+
+const updateSummary = computed(() => {
+  if (installing.value) {
+    return installSummary.value;
+  }
+  if (checking.value) {
+    return "Checking...";
+  }
+  if (hasChecked.value && hasUpdate.value) {
+    return `Version ${normalizedLatestVersion.value} available`;
+  }
+  if (hasChecked.value && upToDate.value) {
+    return "You have the latest version.";
+  }
+  return "Not checked yet";
+});
+
+const statusIcon = computed(() => {
+  if (checking.value) {
+    return {
+      icon: RefreshCw,
+      class:
+        "bg-background text-muted-foreground motion-safe:[&>svg]:animate-spin",
+    };
+  }
+  if (errorMessage.value || installError.value) {
+    return { icon: CircleAlert, class: "bg-background text-destructive" };
+  }
+  if (hasChecked.value && hasUpdate.value) {
+    return { icon: CircleArrowDown, class: "bg-paper text-paper-ink" };
+  }
+  if (hasChecked.value && upToDate.value) {
+    return { icon: CircleCheck, class: "bg-background text-success" };
+  }
+  return { icon: RefreshCw, class: "bg-background text-muted-foreground" };
+});
 
 async function checkUpdates() {
   await updateStore.checkUpdates();
@@ -36,52 +74,58 @@ onMounted(() => {
 </script>
 
 <template>
-  <Card>
-    <CardHeader>
-      <CardTitle>Check for updates</CardTitle>
-      <CardDescription
-        >Check for the latest version of the application.</CardDescription
+  <section
+    class="flex flex-wrap items-center justify-between gap-4 rounded-2xl bg-muted p-6"
+  >
+    <div class="flex min-w-0 items-center gap-4">
+      <span
+        class="grid size-12 shrink-0 place-items-center rounded-xl"
+        :class="statusIcon.class"
+        aria-hidden="true"
       >
-      <CardAction>
-        <Badge v-if="hasChecked && hasUpdate" variant="secondary" class="w-fit">
-          New version available
-        </Badge>
-        <Badge
-          v-else-if="hasChecked && upToDate"
-          variant="outline"
-          class="w-fit"
+        <component :is="statusIcon.icon" class="size-6" />
+      </span>
+      <div class="grid min-w-0 gap-1">
+        <h2 class="font-display text-lg font-semibold">
+          Version {{ normalizedCurrentVersion }}
+        </h2>
+        <p
+          v-if="errorMessage || installError"
+          role="alert"
+          class="text-sm text-destructive"
         >
-          You are up to date!
-        </Badge>
-      </CardAction>
-    </CardHeader>
-    <CardContent class="grid gap-4">
-      <div class="flex items-center gap-12 pb-2">
-        <div class="grid gap-1 text-sm">
-          <p class="text-muted-foreground">Current version</p>
-          <p class="font-medium">{{ normalizedCurrentVersion || "" }}</p>
-        </div>
-
-        <div class="grid gap-1 text-sm">
-          <p class="text-muted-foreground">Latest version</p>
-          <p class="font-medium">
-            {{ hasChecked ? normalizedLatestVersion : "Not checked yet" }}
-          </p>
-        </div>
+          {{ errorMessage || installError }}
+        </p>
+        <p v-else role="status" class="text-sm text-muted-foreground">
+          {{ updateSummary }}
+        </p>
       </div>
-
-      <div v-if="errorMessage" class="text-xs text-destructive">
-        {{ errorMessage }}
-      </div>
-
-      <div class="flex flex-wrap items-center gap-2">
-        <Button type="button" :disabled="checking" @click="checkUpdates">
-          {{ checking ? "Checking..." : "Check updates" }}
-        </Button>
-        <Button type="button" variant="outline" @click="openLatestReleasePage">
-          Open latest release
-        </Button>
-      </div>
-    </CardContent>
-  </Card>
+    </div>
+    <div class="flex flex-wrap items-center gap-2">
+      <Button
+        type="button"
+        variant="outline"
+        :disabled="checking || installing"
+        @click="checkUpdates"
+      >
+        Check for updates
+      </Button>
+      <Button
+        v-if="canInstall"
+        type="button"
+        class="order-last"
+        :disabled="installing || exportStore.isRunning"
+        @click="updateStore.install()"
+      >
+        Install update
+      </Button>
+      <Button
+        type="button"
+        :variant="hasUpdate && !canInstall ? 'default' : 'ghost'"
+        @click="openLatestReleasePage"
+      >
+        Open latest release
+      </Button>
+    </div>
+  </section>
 </template>

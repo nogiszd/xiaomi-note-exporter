@@ -5,6 +5,7 @@ commands.allow = [
   "start_export",
   "cancel_export",
   "report_export_total",
+  "get_scrape_resume_point",
   "append_scraped_note",
   "finish_scrape",
   "fail_scrape",

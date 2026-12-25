@@ -1,6 +1,6 @@
 <script setup lang="ts">
+import { RefreshCw } from "@lucide/vue";
 import { Button } from "@/components/ui/button";
-import { Card, CardContent } from "@/components/ui/card";
 import SessionList from "@/components/history/session-list.vue";
 
 const sessionsStore = useSessionsStore();
@@ -11,18 +11,27 @@ onMounted(() => {
 </script>
 
 <template>
-  <section class="grid gap-4">
-    <div class="flex justify-end">
-      <Button variant="outline" type="button" :disabled="sessionsStore.loading" @click="sessionsStore.refresh()">
+  <section class="mx-auto grid w-full max-w-6xl gap-6">
+    <Teleport defer to="#header-actions">
+      <Button
+        variant="outline"
+        size="sm"
+        type="button"
+        :disabled="sessionsStore.loading"
+        @click="sessionsStore.refresh()"
+      >
+        <RefreshCw />
         {{ sessionsStore.loading ? "Refreshing..." : "Refresh" }}
       </Button>
-    </div>
+    </Teleport>
 
-    <Card v-if="sessionsStore.error" class="border-destructive/50">
-      <CardContent class="pt-6 text-sm text-destructive">
-        {{ sessionsStore.error }}
-      </CardContent>
-    </Card>
+    <p
+      v-if="sessionsStore.error"
+      role="alert"
+      class="rounded-xl bg-destructive/10 p-4 text-sm text-destructive"
+    >
+      {{ sessionsStore.error }}
+    </p>
 
     <SessionList :sessions="sessionsStore.items" />
   </section>

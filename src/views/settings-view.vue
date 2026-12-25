@@ -4,7 +4,7 @@ import SettingsUpdate from "@/components/settings/settings-update.vue";
 </script>
 
 <template>
-  <section class="grid gap-6">
+  <section class="mx-auto grid w-full max-w-6xl gap-12">
     <SettingsForm />
     <SettingsUpdate />
   </section>

@@ -1,7 +1,16 @@
 <script setup lang="ts">
-import { Eye, FolderOpen, Trash2 } from "@lucide/vue";
+import {
+  Ban,
+  CircleCheck,
+  CircleX,
+  Eye,
+  FileText,
+  FolderOpen,
+  Image,
+  LoaderCircle,
+  Trash2,
+} from "@lucide/vue";
 import type { Session } from "@/types";
-import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import {
   AlertDialog,
@@ -17,22 +26,13 @@ import {
 import { Switch } from "@/components/ui/switch";
 import { Label } from "@/components/ui/label";
 import {
-  Table,
-  TableBody,
-  TableCell,
-  TableEmpty,
-  TableHead,
-  TableHeader,
-  TableRow,
-} from "@/components/ui/table";
-import {
   Tooltip,
   TooltipContent,
   TooltipProvider,
   TooltipTrigger,
 } from "@/components/ui/tooltip";
 
-defineProps<{
+const props = defineProps<{
   sessions: Session[];
 }>();
 
@@ -52,26 +52,52 @@ async function openFolder(path: string) {
   await openInExplorer(path);
 }
 
-function formatDate(value: string) {
+const days = computed(() => {
+  const groups: { label: string; sessions: Session[] }[] = [];
+  for (const session of props.sessions) {
+    const label = formatDay(session.startedAt);
+    const last = groups[groups.length - 1];
+    if (last?.label === label) {
+      last.sessions.push(session);
+    } else {
+      groups.push({ label, sessions: [session] });
+    }
+  }
+  return groups;
+});
+
+function formatDay(value: string) {
+  const parsed = new Date(value);
+  if (Number.isNaN(parsed.getTime())) {
+    return "Unknown date";
+  }
+  return parsed.toLocaleDateString("en-GB", {
+    weekday: "long",
+    day: "numeric",
+    month: "long",
+    year: "numeric",
+  });
+}
+
+function formatTime(value: string) {
   const parsed = new Date(value);
   if (Number.isNaN(parsed.getTime())) {
     return value;
   }
-  return parsed.toLocaleString();
+  return parsed.toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" });
 }
 
-function statusStyle(status: Session["status"]) {
-  if (status === "completed") {
-    return "bg-success text-secondary dark:text-primary";
-  }
-  if (status === "running") {
-    return "bg-sky-700 text-secondary dark:text-primary";
-  }
-  if (status === "error") {
-    return "bg-destructive text-secondary dark:text-default";
-  }
-  return "bg-muted text-default";
+function pluralize(count: number, noun: string) {
+  return `${count} ${noun}${count === 1 ? "" : "s"}`;
 }
+
+const statusMeta: Record<Session["status"], { icon: unknown; class: string }> =
+  {
+    completed: { icon: CircleCheck, class: "text-success" },
+    running: { icon: LoaderCircle, class: "text-foreground" },
+    error: { icon: CircleX, class: "text-destructive" },
+    cancelled: { icon: Ban, class: "text-muted-foreground" },
+  };
 
 async function removeSession(sessionId: string) {
   const deleteFiles = deleteFilesBySession[sessionId] ?? false;
@@ -81,129 +107,163 @@ async function removeSession(sessionId: string) {
 </script>
 
 <template>
-  <section class="rounded-lg border overflow-auto">
-    <Table class="table-fixed">
-      <TableHeader>
-        <TableRow>
-          <TableHead class="w-40">Date</TableHead>
-          <TableHead class="w-32">Domain</TableHead>
-          <TableHead class="w-20">Notes</TableHead>
-          <TableHead class="w-20">Images</TableHead>
-          <TableHead class="w-20">Split</TableHead>
-          <TableHead class="w-28">Status</TableHead>
-          <TableHead>Output</TableHead>
-          <TableHead class="w-44 text-right">Actions</TableHead>
-        </TableRow>
-      </TableHeader>
-      <TableBody>
-        <template v-if="sessions.length > 0">
-          <TableRow v-for="session in sessions" :key="session.id">
-            <TableCell>{{ formatDate(session.startedAt) }}</TableCell>
-            <TableCell>{{ session.domain }}</TableCell>
-            <TableCell>{{ session.notesCount }}</TableCell>
-            <TableCell>{{ session.imagesCount }}</TableCell>
-            <TableCell>{{ session.splitMode ? "Yes" : "No" }}</TableCell>
-            <TableCell>
-              <Badge variant="default" :class="statusStyle(session.status)">
-                {{ firstLetterToUpperCase(session.status) }}
-              </Badge>
-            </TableCell>
-            <TableCell class="truncate" :title="session.outputPath">
-              {{ session.outputPath }}
-            </TableCell>
-            <TooltipProvider :disable-hoverable-content="true">
-              <TableCell>
-                <div class="flex flex-wrap gap-2 justify-end">
-                  <Tooltip>
-                    <TooltipTrigger as-child>
+  <div
+    v-if="sessions.length === 0"
+    class="grid justify-items-start gap-4 rounded-2xl bg-muted p-8"
+  >
+    <h2 class="font-display text-xl font-semibold">No exports yet</h2>
+    <Button as-child>
+      <RouterLink to="/export">New export</RouterLink>
+    </Button>
+  </div>
+
+  <TooltipProvider v-else :disable-hoverable-content="true">
+    <div class="grid gap-8">
+      <section v-for="day in days" :key="day.label">
+        <h2
+          class="sticky top-0 z-10 border-b bg-background pb-2 font-display text-lg font-semibold"
+        >
+          {{ day.label }}
+        </h2>
+        <ul class="divide-y border-b">
+          <li
+            v-for="session in day.sessions"
+            :key="session.id"
+            class="flex flex-wrap items-center gap-x-6 gap-y-3 py-4"
+          >
+            <time
+              :datetime="session.startedAt"
+              class="w-16 shrink-0 self-start text-sm leading-6 text-muted-foreground tabular-nums"
+              >{{ formatTime(session.startedAt) }}</time
+            >
+            <div
+              class="grid min-w-0 flex-1 gap-0.5 max-lg:basis-[calc(100%-5.5rem)]"
+            >
+              <p class="flex flex-wrap gap-x-5 leading-6 font-medium">
+                <span class="flex items-center gap-2">
+                  <FileText class="size-4 text-muted-foreground" />
+                  {{ pluralize(session.notesCount, "note") }}
+                </span>
+                <span
+                  v-if="session.imagesCount > 0"
+                  class="flex items-center gap-2"
+                >
+                  <Image class="size-4 text-muted-foreground" />
+                  {{ pluralize(session.imagesCount, "image") }}
+                </span>
+              </p>
+              <p
+                class="truncate text-sm text-muted-foreground select-text"
+                :title="session.outputPath"
+              >
+                {{ session.outputPath }}
+              </p>
+              <p
+                v-if="session.errorMessage"
+                class="text-sm text-destructive select-text"
+              >
+                {{ session.errorMessage }}
+              </p>
+            </div>
+            <div class="w-28 shrink-0 text-sm max-lg:ml-22">
+              <p class="truncate leading-6" :title="session.domain">
+                {{ session.domain }}
+              </p>
+              <p class="text-muted-foreground">
+                {{ session.splitMode ? "Separate files" : "Single file" }}
+              </p>
+            </div>
+            <span
+              class="flex w-28 shrink-0 items-center gap-1.5 text-sm font-medium"
+              :class="statusMeta[session.status].class"
+            >
+              <component :is="statusMeta[session.status].icon" class="size-4" />
+              {{ firstLetterToUpperCase(session.status) }}
+            </span>
+            <div class="flex shrink-0 gap-1">
+              <Tooltip>
+                <TooltipTrigger as-child>
+                  <Button
+                    size="icon"
+                    variant="ghost"
+                    type="button"
+                    aria-label="View files"
+                    :disabled="exportStore.isRunning"
+                    @click="viewSession(session.id)"
+                  >
+                    <Eye />
+                  </Button>
+                </TooltipTrigger>
+                <TooltipContent>View files</TooltipContent>
+              </Tooltip>
+
+              <Tooltip>
+                <TooltipTrigger as-child>
+                  <Button
+                    size="icon"
+                    variant="ghost"
+                    type="button"
+                    aria-label="Open folder"
+                    @click="openFolder(session.outputPath)"
+                  >
+                    <FolderOpen />
+                  </Button>
+                </TooltipTrigger>
+                <TooltipContent>Open folder</TooltipContent>
+              </Tooltip>
+
+              <AlertDialog>
+                <Tooltip>
+                  <TooltipTrigger as-child>
+                    <AlertDialogTrigger as-child>
                       <Button
-                        size="sm"
-                        variant="outline"
+                        size="icon"
+                        variant="ghost"
                         type="button"
-                        :disabled="exportStore.isRunning"
-                        @click="viewSession(session.id)"
+                        aria-label="Delete export"
+                        class="hover:bg-destructive/10 hover:text-destructive dark:hover:bg-destructive/15"
                       >
-                        <Eye />
+                        <Trash2 />
                       </Button>
-                    </TooltipTrigger>
-                    <TooltipContent>
-                      <p>View session</p>
-                    </TooltipContent>
-                  </Tooltip>
+                    </AlertDialogTrigger>
+                  </TooltipTrigger>
+                  <TooltipContent>Delete export</TooltipContent>
+                </Tooltip>
+                <AlertDialogContent>
+                  <AlertDialogHeader>
+                    <AlertDialogTitle>Delete export?</AlertDialogTitle>
+                    <AlertDialogDescription>
+                      This removes the export from history.
+                    </AlertDialogDescription>
+                  </AlertDialogHeader>
 
-                  <Tooltip>
-                    <TooltipTrigger as-child>
-                      <Button
-                        size="sm"
-                        variant="outline"
-                        type="button"
-                        @click="openFolder(session.outputPath)"
-                      >
-                        <FolderOpen />
-                      </Button>
-                    </TooltipTrigger>
-                    <TooltipContent>
-                      <p>Open output folder</p>
-                    </TooltipContent>
-                  </Tooltip>
+                  <div class="flex items-center justify-between gap-3 py-2">
+                    <Label :for="`delete-files-${session.id}`"
+                      >Delete exported files too</Label
+                    >
+                    <Switch
+                      :id="`delete-files-${session.id}`"
+                      :model-value="deleteFilesBySession[session.id] ?? false"
+                      @update:model-value="
+                        deleteFilesBySession[session.id] = Boolean($event)
+                      "
+                    />
+                  </div>
 
-                  <AlertDialog>
-                    <Tooltip>
-                      <TooltipTrigger as-child>
-                        <AlertDialogTrigger as-child>
-                          <Button size="sm" variant="destructive" type="button">
-                            <Trash2 />
-                          </Button>
-                        </AlertDialogTrigger>
-                      </TooltipTrigger>
-                      <TooltipContent>
-                        <p>Delete export session</p>
-                      </TooltipContent>
-                    </Tooltip>
-                    <AlertDialogContent>
-                      <AlertDialogHeader>
-                        <AlertDialogTitle
-                          >Delete export session?</AlertDialogTitle
-                        >
-                        <AlertDialogDescription>
-                          This removes the session from history. Optionally
-                          remove exported files as well.
-                        </AlertDialogDescription>
-                      </AlertDialogHeader>
-
-                      <div
-                        class="flex items-center justify-between gap-3 rounded-md border p-3"
-                      >
-                        <Label :for="`delete-files-${session.id}`"
-                          >Delete exported files too</Label
-                        >
-                        <Switch
-                          :id="`delete-files-${session.id}`"
-                          :model-value="
-                            deleteFilesBySession[session.id] ?? false
-                          "
-                          @update:model-value="
-                            deleteFilesBySession[session.id] = Boolean($event)
-                          "
-                        />
-                      </div>
-
-                      <AlertDialogFooter>
-                        <AlertDialogCancel>Cancel</AlertDialogCancel>
-                        <AlertDialogAction @click="removeSession(session.id)"
-                          >Delete</AlertDialogAction
-                        >
-                      </AlertDialogFooter>
-                    </AlertDialogContent>
-                  </AlertDialog>
-                </div>
-              </TableCell>
-            </TooltipProvider>
-          </TableRow>
-        </template>
-
-        <TableEmpty v-else :colspan="8">No export sessions found.</TableEmpty>
-      </TableBody>
-    </Table>
-  </section>
+                  <AlertDialogFooter>
+                    <AlertDialogCancel>Cancel</AlertDialogCancel>
+                    <AlertDialogAction
+                      class="bg-destructive text-white hover:bg-destructive/90 dark:bg-destructive/60"
+                      @click="removeSession(session.id)"
+                      >Delete</AlertDialogAction
+                    >
+                  </AlertDialogFooter>
+                </AlertDialogContent>
+              </AlertDialog>
+            </div>
+          </li>
+        </ul>
+      </section>
+    </div>
+  </TooltipProvider>
 </template>

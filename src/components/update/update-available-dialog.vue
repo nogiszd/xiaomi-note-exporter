@@ -1,5 +1,7 @@
 <script setup lang="ts">
 import { openUrl } from "@tauri-apps/plugin-opener";
+import { Progress } from "@/components/ui/progress";
+import { Button } from "@/components/ui/button";
 import {
   AlertDialog,
   AlertDialogAction,
@@ -12,11 +14,22 @@ import {
 } from "@/components/ui/alert-dialog";
 
 const updateStore = useUpdateStore();
-const { launchDialogOpen, normalizedCurrentVersion, normalizedLatestVersion } =
-  storeToRefs(updateStore);
+const exportStore = useExportStore();
+const {
+  launchDialogOpen,
+  canInstall,
+  installing,
+  installError,
+  installSummary,
+  downloadPercent,
+  normalizedCurrentVersion,
+  normalizedLatestVersion,
+} = storeToRefs(updateStore);
 
 function onOpenChange(value: boolean) {
-  updateStore.setLaunchDialogOpen(value);
+  if (!installing.value) {
+    updateStore.setLaunchDialogOpen(value);
+  }
 }
 
 async function openLatestReleasePage() {
@@ -44,9 +57,25 @@ async function openLatestReleasePage() {
         </p>
       </div>
 
+      <div v-if="installing" class="grid gap-2 text-sm">
+        <p role="status">{{ installSummary }}</p>
+        <Progress :model-value="downloadPercent" aria-label="Download" />
+      </div>
+      <p v-else-if="installError" role="alert" class="text-sm text-destructive">
+        {{ installError }}
+      </p>
+
       <AlertDialogFooter>
-        <AlertDialogCancel>Later</AlertDialogCancel>
-        <AlertDialogAction @click="openLatestReleasePage">
+        <AlertDialogCancel :disabled="installing">Later</AlertDialogCancel>
+        <Button
+          v-if="canInstall && !installError"
+          type="button"
+          :disabled="installing || exportStore.isRunning"
+          @click="updateStore.install()"
+        >
+          Install update
+        </Button>
+        <AlertDialogAction v-else @click="openLatestReleasePage">
           Open latest release
         </AlertDialogAction>
       </AlertDialogFooter>

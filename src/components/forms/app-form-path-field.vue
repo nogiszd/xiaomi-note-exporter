@@ -2,13 +2,7 @@
 import { useField } from "vee-validate";
 import { FolderOpen, FileSearch, X } from "@lucide/vue";
 import { open, save, type DialogFilter } from "@tauri-apps/plugin-dialog";
-import {
-  Field,
-  FieldContent,
-  FieldDescription,
-  FieldError,
-  FieldLabel,
-} from "@/components/ui/field";
+import AppFormRow from "@/components/forms/app-form-row.vue";
 import { Input } from "@/components/ui/input";
 import { Button } from "@/components/ui/button";
 
@@ -43,12 +37,9 @@ const fieldId = computed(
 );
 const isPicking = ref(false);
 
-const browseLabel = computed(() => {
-  if (props.mode === "directory") {
-    return "Browse Folder";
-  }
-  return props.operation === "save" ? "Save As" : "Browse File";
-});
+const browseLabel = computed(() =>
+  props.mode === "file" && props.operation === "save" ? "Save as" : "Browse",
+);
 const browseIcon = computed(() =>
   props.mode === "directory" ? FolderOpen : FileSearch,
 );
@@ -100,42 +91,52 @@ function clearPath() {
 </script>
 
 <template>
-  <Field>
-    <FieldLabel :for="fieldId">{{ label }}</FieldLabel>
-    <FieldContent>
-      <div class="flex gap-2">
-        <Input
-          :id="fieldId"
-          :model-value="value"
-          :placeholder="placeholder"
-          :disabled="disabled"
-          autocomplete="off"
-          @update:model-value="setValue(String($event))"
-          @blur="handleBlur"
-        />
-        <Button
-          type="button"
-          variant="outline"
-          :disabled="disabled || isPicking"
-          @click="browsePath"
-        >
-          <component :is="browseIcon" class="size-4" />
-          <span class="hidden sm:inline">{{ browseLabel }}</span>
-        </Button>
-        <Button
-          v-if="value"
-          type="button"
-          variant="ghost"
-          size="icon"
-          :disabled="disabled || isPicking"
-          @click="clearPath"
-        >
-          <X class="size-4" />
-          <span class="sr-only">Clear path</span>
-        </Button>
-      </div>
-      <FieldDescription v-if="description">{{ description }}</FieldDescription>
-      <FieldError :errors="errorMessage ? [errorMessage] : []" />
-    </FieldContent>
-  </Field>
+  <AppFormRow
+    :field-id="fieldId"
+    :label="label"
+    :description="description"
+    :error="errorMessage"
+  >
+    <div
+      class="flex h-9 items-center gap-1 rounded-md border border-input pr-1 shadow-xs transition-[color,box-shadow] has-[input:focus-visible]:border-ring has-[input:focus-visible]:ring-3 has-[input:focus-visible]:ring-ring/50 has-[input[aria-invalid=true]]:border-destructive dark:bg-input/30"
+      :class="{ 'opacity-50': disabled }"
+    >
+      <Input
+        :id="fieldId"
+        :model-value="value"
+        :placeholder="placeholder"
+        :title="value"
+        :disabled="disabled"
+        :aria-invalid="Boolean(errorMessage)"
+        autocomplete="off"
+        class="h-full flex-1 border-0 pr-1 text-ellipsis shadow-none focus-visible:ring-0 disabled:opacity-100 aria-invalid:ring-0 dark:bg-transparent"
+        @update:model-value="setValue(String($event))"
+        @blur="handleBlur"
+      />
+      <Button
+        v-if="value"
+        type="button"
+        variant="ghost"
+        size="icon"
+        aria-label="Clear path"
+        class="size-7 rounded-sm text-muted-foreground"
+        :disabled="disabled || isPicking"
+        @click="clearPath"
+      >
+        <X />
+      </Button>
+      <span class="h-4 w-px bg-input" aria-hidden="true" />
+      <Button
+        type="button"
+        variant="ghost"
+        size="sm"
+        class="h-7 rounded-sm px-2.5"
+        :disabled="disabled || isPicking"
+        @click="browsePath"
+      >
+        <component :is="browseIcon" />
+        {{ browseLabel }}
+      </Button>
+    </div>
+  </AppFormRow>
 </template>
